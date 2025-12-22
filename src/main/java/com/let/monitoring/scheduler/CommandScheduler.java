@@ -7,10 +7,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
@@ -71,12 +70,23 @@ public class CommandScheduler {
             //System.out.printf("대상 서버: %s@%s:%d, 명령어: %s%n", user, host, port, commands);
 
             System.out.println("===== 정각 작업 시작 =====");
+            Path dir = Paths.get(path);
+            try{
+                //기존에 있는 파일을 bak 파일로 이동 시킨다
+                Path archiveRoot = Paths.get(dir+"/bak");
+
+                Path archivedTo = moveAllFilesToArchive(dir, archiveRoot);
+            }catch (Exception e){
+                e.printStackTrace();
+            }
             for (String cmd : commands) {
+                //사용자가 원하는 저장 경로
                 try {
+
+                    //파일 저장 시작
                     String commandResult = executor.runRemoteCommand(cmd);
 
-                    //사용자가 원하는 저장 경로
-                    Path dir = Paths.get(path);
+
                     Files.createDirectories(dir);
 
                     //파일명 생성
@@ -90,7 +100,7 @@ public class CommandScheduler {
                             commandResult,
                             StandardCharsets.UTF_8
                     );
-
+                    //파일 저장 끝
                 } catch (Exception e) {
                     e.printStackTrace();
                     throw new RuntimeException("명령어 호출 중 오류 발생");
@@ -101,6 +111,28 @@ public class CommandScheduler {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+
+    private static Path moveAllFilesToArchive(Path outDir, Path archiveRoot) throws IOException {
+        Files.createDirectories(outDir);
+        Files.createDirectories(archiveRoot);
+
+        // 실행 단위로 묶어서 보관(충돌 방지)
+        Path archiveDir = archiveRoot.resolve(LocalDateTime.now().format(TS_FORMAT));
+        Files.createDirectories(archiveDir);
+
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(outDir)) {
+            for (Path p : ds) {
+                if (!Files.isRegularFile(p)) continue; // 폴더 등은 건드리지 않음
+                Files.move(
+                        p,
+                        archiveDir.resolve(p.getFileName()),
+                        StandardCopyOption.REPLACE_EXISTING
+                );
+            }
+        }
+
+        return archiveDir;
     }
 
 }
