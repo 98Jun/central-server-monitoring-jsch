@@ -4,6 +4,7 @@ package com.let.monitoring.scheduler;
 import com.let.monitoring.common.ConfigLoader;
 import com.let.monitoring.common.RemoteCommandExecutor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -32,17 +33,23 @@ public class CommandScheduler {
     private static final DateTimeFormatter TS_FORMAT =
             DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
+    @Value("${remote.host}")
+    String host;
+    @Value("${remote.port}")
+    String portStr; // 243 말고 22가 맞다면 이거도 수정
+    @Value("${remote.user}")
+    String user;
+    @Value("${remote.password}")
+    String password;
+    @Value("${remote.path}")
+    String path;
+
     // 매 정각 실행
     @Scheduled(cron = "0 0 * * * *")
     public void runAtTopOfHour() {
         try {
             Properties properties = ConfigLoader.loadProperties("monitoring-config.properties");
 
-            String host = properties.getProperty("remote.host");
-            String portStr = properties.getProperty("remote.port", "22"); // 243 말고 22가 맞다면 이거도 수정
-            String user = properties.getProperty("remote.user");
-            String password = properties.getProperty("remote.password");
-            String path = properties.getProperty("remote.path");
 
             String commandsRaw = properties.getProperty("remote.commands", "df -h");
             String strictHostKeyChecking = properties.getProperty("ssh.strictHostKeyChecking", "no");

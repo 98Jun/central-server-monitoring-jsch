@@ -1,0 +1,6 @@
+remote:
+  host: 211.196.186.69
+  port: ${DB_PORT}
+  user: ${DB_USER}
+  password: ${DB_PASSWORD}
+  path: "/Users/jun/Documents/log/211.196.186.69"
