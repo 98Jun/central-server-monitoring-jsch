@@ -11,16 +11,12 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 정각마다 원격 서버에서 지정된 명령어들을 실행하는 스케줄러.
@@ -74,9 +70,8 @@ public class CommandScheduler {
                     strictHostKeyChecking
             );
 
-            //System.out.printf("대상 서버: %s@%s:%d, 명령어: %s%n", user, host, port, commands);
-
-            System.out.println("===== 정각 작업 시작 =====");
+            LocalDateTime now = LocalDateTime.now();
+            System.out.println("=====" + now +" 작업 시작 =====");
             Path dir = Paths.get(path);
             try{
                 //기존에 있는 파일을 bak 파일로 이동 시킨다
@@ -84,7 +79,7 @@ public class CommandScheduler {
 
                 Path archivedTo = moveAllFilesToArchive(dir, archiveRoot);
             }catch (Exception e){
-                e.printStackTrace();
+                throw new RuntimeException("정각 스케줄러 작동 중 파일이동 오류가 발생 했습니다.");
             }
             for (String cmd : commands) {
                 //사용자가 원하는 저장 경로
@@ -100,7 +95,6 @@ public class CommandScheduler {
                     String fileCreateTime = LocalDateTime.now().format(TS_FORMAT);
                     String safeCmd = cmd.replaceAll("[^a-zA-Z0-9._-]", "_");
                     Path file = dir.resolve(safeCmd+"_"+host+"_"+fileCreateTime+".txt");
-
                     //파일 생성
                     Files.writeString(
                             file,
@@ -109,14 +103,12 @@ public class CommandScheduler {
                     );
                     //파일 저장 끝
                 } catch (Exception e) {
-                    e.printStackTrace();
                     throw new RuntimeException("명령어 호출 중 오류 발생");
                 }
             }
             System.out.println("===== 정각 작업 종료 =====");
-
         } catch (Exception e) {
-            e.printStackTrace();
+            throw new RuntimeException("정각 스케줄러 작동 중 오류가 발생 했습니다.");
         }
     }
 

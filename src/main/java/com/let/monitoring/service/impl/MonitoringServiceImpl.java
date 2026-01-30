@@ -73,12 +73,10 @@ public class MonitoringServiceImpl implements MonitoringService {
                 commandsResult.add(commandResult);
 
             } catch (Exception e) {
-                e.printStackTrace();
                 throw new RuntimeException("명령어 호출 중 오류 발생");
             }
         }
         MonitoringDTO.MonitoringResponse result = new MonitoringDTO.MonitoringResponse(true,commandsResult);
-
         return result;
     }
 }
